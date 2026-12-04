@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ACME科技有限公司 - 年会盛典抽奖</title>
+<style>
+  :root {
+    --bg: #1a0000;
+    --bg-secondary: #2d0000;
+    --gold: #D4A843;
+    --gold-light: #F0D68A;
+    --gold-dark: #B8860B;
+    --red: #C41E3A;
+    --red-dark: #8B0000;
+    --text: #FFF8E7;
+    --text-muted: #C4A86C;
+    --panel-bg: rgba(20, 0, 0, 0.85);
+    --border: rgba(212, 168, 67, 0.3);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+    background: radial-gradient(ellipse at center, #3d0000 0%, #1a0000 70%);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ===== 顶部标题栏 ===== */
+  .header {
+    text-align: center;
+    padding: 30px 20px 16px;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .header::after {
+    content: '';
+    display: block;
+    width: 60%;
+    max-width: 800px;
+    height: 2px;
+    margin: 18px auto 0;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+
+  .header .company {
+    font-size: 1.1rem;
+    letter-spacing: 6px;
+    color: var(--gold-light);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .header .title {
+    font-size: 3rem;
+    font-weight: 900;
+    letter-spacing: 12px;
+    background: linear-gradient(180deg, #FFE08A 0%, #D4A843 50%, #B8860B 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none;
+    filter: drop-shadow(0 2px 8px rgba(212, 168, 67, 0.5));
+  }
+
+  .header .subtitle {
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    letter-spacing: 4px;
+    margin-top: 4px;
+  }
+
+  /* 可配置入口 */
+  .config-toggle {
+    position: absolute;
+    top: 12px;
+    right: 20px;
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 4px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    transition: all 0.3s;
+  }
+
+  .config-toggle:hover {
+    border-color: var(--gold);
+    color: var(--gold-light);
+  }
+
+  /* ===== 配置面板 ===== */
+  .config-panel {
+    display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--panel-bg);
+    border: 1px solid var(--gold);
+    border-radius: 12px;
+    padding: 30px;
+    z-index: 1000;
+    min-width: 360px;
+    backdrop-filter: blur(10px);
+  }
+
+  .config-panel.show { display: block; }
+
+  .config-panel h3 {
+    color: var(--gold);
+    text-align: center;
+    margin-bottom: 20px;
+    letter-spacing: 4px;
+    font-size: 1.2rem;
+  }
+
+  .config-panel label {
+    display: block;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+    font-size: 0.85rem;
+    letter-spacing: 1px;
+  }
+
+  .config-panel input {
+    width: 100%;
+    padding: 10px 12px;
+    margin-bottom: 16px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.3s;
+  }
+
+  .config-panel input:focus {
+    border-color: var(--gold);
+  }
+
+  .config-panel .btn-row {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-top: 8px;
+  }
+
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 999;
+  }
+
+  .overlay.show { display: block; }
+
+  /* ===== 主体布局 ===== */
+  .main {
+    display: flex;
+    flex: 1;
+    padding: 20px 30px 30px;
+    gap: 24px;
+    min-height: 0;
+  }
+
+  /* ===== 左侧 - 抽奖主区域 ===== */
+  .lottery-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 30px;
+    min-width: 0;
+  }
+
+  /* 滚动显示框 */
+  .name-display {
+    position: relative;
+    width: 100%;
+    max-width: 600px;
+    height: 160px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 2px solid var(--gold);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    box-shadow: 0 0 40px rgba(212, 168, 67, 0.15), inset 0 0 60px rgba(0, 0, 0, 0.4);
+  }
+
+  .name-display::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 60%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.03), transparent);
+    animation: shimmer 3s infinite;
+  }
+
+  @keyframes shimmer {
+    0% { left: -100%; }
+    100% { left: 200%; }
+  }
+
+  .name-text {
+    font-size: 4.5rem;
+    font-weight: 900;
+    letter-spacing: 8px;
+    color: var(--gold-light);
+    transition: none;
+    user-select: none;
+    z-index: 1;
+    text-shadow: 0 0 20px rgba(212, 168, 67, 0.4);
+  }
+
+  .name-text.winner {
+    animation: winnerPulse 0.6s ease-out;
+    color: #FFE08A;
+    text-shadow: 0 0 40px rgba(240, 214, 138, 0.8), 0 0 80px rgba(212, 168, 67, 0.6);
+  }
+
+  @keyframes winnerPulse {
+    0% { transform: scale(1); }
+    30% { transform: scale(1.25); }
+    100% { transform: scale(1); }
+  }
+
+  /* 控制按钮 */
+  .controls {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .btn {
+    padding: 14px 36px;
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: 3px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+    outline: none;
+  }
+
+  .btn:active {
+    transform: scale(0.96);
+  }
+
+  .btn-primary {
+    background: linear-gradient(180deg, #D4A843 0%, #B8860B 100%);
+    color: #2d0000;
+    font-size: 1.3rem;
+    padding: 16px 50px;
+    letter-spacing: 6px;
+    box-shadow: 0 4px 20px rgba(212, 168, 67, 0.3);
+  }
+
+  .btn-primary:hover {
+    box-shadow: 0 6px 28px rgba(212, 168, 67, 0.5);
+    transform: translateY(-1px);
+  }
+
+  .btn-primary:active {
+    transform: scale(0.96) translateY(0);
+  }
+
+  .btn-primary.running {
+    background: linear-gradient(180deg, #C41E3A 0%, #8B0000 100%);
+    color: var(--text);
+    box-shadow: 0 4px 20px rgba(196, 30, 58, 0.4);
+    animation: btnGlow 0.8s ease-in-out infinite alternate;
+  }
+
+  @keyframes btnGlow {
+    from { box-shadow: 0 4px 20px rgba(196, 30, 58, 0.3); }
+    to { box-shadow: 0 8px 36px rgba(196, 30, 58, 0.6); }
+  }
+
+  .btn-secondary {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--gold);
+    color: var(--gold-light);
+  }
+
+  .btn-danger {
+    background: transparent;
+    border: 1px solid rgba(196, 30, 58, 0.4);
+    color: var(--red);
+  }
+
+  .btn-danger:hover {
+    border-color: var(--red);
+    background: rgba(196, 30, 58, 0.1);
+  }
+
+  /* 快捷键提示 */
+  .hint {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    opacity: 0.7;
+  }
+
+  /* ===== 右侧 - 中奖名单 & 人员管理 ===== */
+  .sidebar {
+    width: 320px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .panel {
+    background: var(--panel-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    backdrop-filter: blur(6px);
+  }
+
+  .panel h3 {
+    color: var(--gold);
+    font-size: 1rem;
+    letter-spacing: 4px;
+    text-align: center;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* 人员管理 */
+  .people-stats {
+    display: flex;
+    justify-content: space-around;
+    margin-bottom: 14px;
+    font-size: 0.85rem;
+  }
+
+  .people-stats .stat {
+    text-align: center;
+  }
+
+  .people-stats .stat-value {
+    font-size: 1.6rem;
+    font-weight: 900;
+    color: var(--gold-light);
+  }
+
+  .people-stats .stat-label {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    letter-spacing: 1px;
+    margin-top: 2px;
+  }
+
+  .paste-area {
+    width: 100%;
+    min-height: 80px;
+    max-height: 120px;
+    padding: 10px 12px;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px dashed var(--border);
+    border-radius: 6px;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    resize: vertical;
+    outline: none;
+    font-family: inherit;
+    transition: border-color 0.3s;
+  }
+
+  .paste-area:focus {
+    border-color: var(--gold);
+    color: var(--text);
+  }
+
+  .paste-area::placeholder {
+    color: var(--text-muted);
+    opacity: 0.5;
+  }
+
+  .import-btn-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .btn-small {
+    flex: 1;
+    padding: 8px 16px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 2px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: pointer;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: inherit;
+    transition: all 0.2s;
+    outline: none;
+  }
+
+  .btn-small:hover {
+    border-color: var(--gold);
+    color: var(--gold-light);
+  }
+
+  .btn-small.primary {
+    background: var(--gold-dark);
+    border-color: var(--gold-dark);
+    color: #2d0000;
+  }
+
+  .btn-small.primary:hover {
+    background: var(--gold);
+  }
+
+  /* 中奖名单 */
+  .winner-list {
+    list-style: none;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+
+  .winner-list::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  .winner-list::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 2px;
+  }
+
+  .winner-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-bottom: 1px solid rgba(212, 168, 67, 0.1);
+    font-size: 0.9rem;
+    animation: slideIn 0.3s ease-out;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .winner-item .round {
+    color: var(--gold);
+    font-size: 0.75rem;
+    letter-spacing: 1px;
+    min-width: 40px;
+  }
+
+  .winner-item .name {
+    flex: 1;
+    text-align: center;
+    font-weight: 600;
+    letter-spacing: 2px;
+  }
+
+  .winner-item .time {
+    color: var(--text-muted);
+    font-size: 0.7rem;
+  }
+
+  .no-winner {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    padding: 30px 0;
+    opacity: 0.6;
+  }
+
+  /* ===== 撒花画布 ===== */
+  #confetti-canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 998;
+  }
+
+  /* ===== 确认对话框 ===== */
+  .confirm-dialog {
+    display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--panel-bg);
+    border: 1px solid var(--gold);
+    border-radius: 12px;
+    padding: 30px;
+    z-index: 1001;
+    text-align: center;
+    min-width: 300px;
+    backdrop-filter: blur(10px);
+  }
+
+  .confirm-dialog.show { display: block; }
+
+  .confirm-dialog p {
+    color: var(--text);
+    font-size: 1.05rem;
+    letter-spacing: 2px;
+    margin-bottom: 20px;
+  }
+
+  .confirm-dialog .btn-row {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+  }
+
+  /* 已抽完提示 */
+  .empty-hint {
+    color: var(--red);
+    font-size: 0.9rem;
+    letter-spacing: 2px;
+    text-align: center;
+    margin-top: 8px;
+    display: none;
+  }
+
+  .empty-hint.show { display: block; }
+
+  /* ===== 响应式 ===== */
+  @media (max-width: 1024px) {
+    .main {
+      flex-direction: column;
+      padding: 10px 16px 20px;
+    }
+
+    .sidebar {
+      width: 100%;
+      flex-direction: row;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .sidebar .panel {
+      flex: 1;
+      min-width: 260px;
+    }
+
+    .header .title {
+      font-size: 2rem;
+      letter-spacing: 8px;
+    }
+
+    .name-text {
+      font-size: 3rem;
+    }
+
+    .name-display {
+      height: 120px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .header {
+      padding: 16px 10px 10px;
+    }
+
+    .header .title {
+      font-size: 1.5rem;
+      letter-spacing: 4px;
+    }
+
+    .header .company {
+      font-size: 0.85rem;
+      letter-spacing: 3px;
+    }
+
+    .name-display {
+      height: 100px;
+      max-width: 100%;
+    }
+
+    .name-text {
+      font-size: 2.2rem;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      font-size: 0.95rem;
+      letter-spacing: 1px;
+    }
+
+    .btn-primary {
+      padding: 12px 30px;
+      font-size: 1.1rem;
+    }
+
+    .sidebar {
+      flex-direction: column;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- 撒花画布 -->
+<canvas id="confetti-canvas"></canvas>
+
+<!-- 遮罩层 -->
+<div class="overlay" id="overlay"></div>
+
+<!-- 顶部 -->
+<header class="header">
+  <div class="company" id="companyName">名针袜业贸易有限公司</div>
+  <div class="title" id="eventTitle">年会盛典</div>
+  <div class="subtitle" id="eventSubtitle">LUCKY DRAW · 幸运抽奖</div>
+  <button class="config-toggle" id="configToggle" title="配置">⚙ 设置</button>
+</header>
+
+<!-- 配置面板 -->
+<div class="config-panel" id="configPanel">
+  <h3>⚙ 标题配置</h3>
+  <label>公司名称</label>
+  <input type="text" id="cfgCompany" value="名针袜业贸易有限公司" maxlength="30">
+  <label>活动标题</label>
+  <input type="text" id="cfgTitle" value="年会盛典" maxlength="20">
+  <label>副标题</label>
+  <input type="text" id="cfgSubtitle" value="LUCKY DRAW · 幸运抽奖" maxlength="40">
+  <div class="btn-row">
+    <button class="btn-small primary" id="cfgSave">保存</button>
+    <button class="btn-small" id="cfgCancel">取消</button>
+  </div>
+</div>
+
+<!-- 确认对话框 -->
+<div class="confirm-dialog" id="confirmDialog">
+  <p id="confirmMessage"></p>
+  <div class="btn-row">
+    <button class="btn-small primary" id="confirmYes">确认</button>
+    <button class="btn-small" id="confirmNo">取消</button>
+  </div>
+</div>
+
+<!-- 主体 -->
+<main class="main">
+  <!-- 左侧抽奖区 -->
+  <section class="lottery-area">
+    <div class="name-display">
+      <div class="name-text" id="nameDisplay">准备抽奖</div>
+    </div>
+    <div class="empty-hint" id="emptyHint">🎯 奖池已空，请导入名单或重置</div>
+    <div class="controls">
+      <button class="btn btn-primary" id="btnStartStop">开 始 抽 奖</button>
+      <button class="btn btn-secondary" id="btnRedraw">重抽本轮</button>
+      <button class="btn btn-danger" id="btnReset">全部重置</button>
+    </div>
+    <div class="hint">按 空格键 / 回车键 开始或停止抽奖</div>
+  </section>
+
+  <!-- 右侧面板 -->
+  <aside class="sidebar">
+    <!-- 人员管理 -->
+    <div class="panel">
+      <h3>👥 参与人员</h3>
+      <div class="people-stats">
+        <div class="stat">
+          <div class="stat-value" id="totalCount">20</div>
+          <div class="stat-label">总人数</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="remainCount">20</div>
+          <div class="stat-label">剩余</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="roundCount">0</div>
+          <div class="stat-label">已抽轮次</div>
+        </div>
+      </div>
+      <textarea class="paste-area" id="pasteArea" placeholder="在此粘贴名单，每行一个姓名，支持逗号、顿号、空格分隔..."></textarea>
+      <div class="import-btn-row">
+        <button class="btn-small primary" id="btnImport">导入名单</button>
+        <button class="btn-small" id="btnLoadDemo">加载示例</button>
+      </div>
+    </div>
+
+    <!-- 中奖名单 -->
+    <div class="panel">
+      <h3>🏆 中奖名单</h3>
+      <ul class="winner-list" id="winnerList">
+        <li class="no-winner">暂无中奖记录</li>
+      </ul>
+    </div>
+  </aside>
+</main>
+
+<script>
+(function() {
+  // ===== 配置 =====
+  const CONFIG_KEY = 'lottery_config';
+  const DEFAULT_CONFIG = {
+    company: '名针袜业贸易有限公司',
+    title: '年会盛典',
+    subtitle: 'LUCKY DRAW · 幸运抽奖'
+  };
+
+  // ===== 示例名单 =====
+  const DEMO_NAMES = [
+    '胡瑞', '刘晓娟', '刘慧', '刘振', '刘运孝', '徐素兰'
+  ];
+
+  // ===== 状态 =====
+  let allPeople = [...DEMO_NAMES];
+  let winners = [];           // [{ name, round, time }]
+  let currentRound = 0;
+  let isRunning = false;
+  let scrollTimer = null;
+  let lastWinner = null;     // 本轮刚抽中的人（用于"重抽本轮")
+  let confirmCallback = null;
+
+  // ===== DOM 引用 =====
+  const $ = (sel) => document.querySelector(sel);
+  const nameDisplay = $('#nameDisplay');
+  const btnStartStop = $('#btnStartStop');
+  const btnRedraw = $('#btnRedraw');
+  const btnReset = $('#btnReset');
+  const emptyHint = $('#emptyHint');
+  const totalCount = $('#totalCount');
+  const remainCount = $('#remainCount');
+  const roundCount = $('#roundCount');
+  const winnerList = $('#winnerList');
+  const pasteArea = $('#pasteArea');
+  const btnImport = $('#btnImport');
+  const btnLoadDemo = $('#btnLoadDemo');
+  const configToggle = $('#configToggle');
+  const configPanel = $('#configPanel');
+  const overlay = $('#overlay');
+  const cfgCompany = $('#cfgCompany');
+  const cfgTitle = $('#cfgTitle');
+  const cfgSubtitle = $('#cfgSubtitle');
+  const cfgSave = $('#cfgSave');
+  const cfgCancel = $('#cfgCancel');
+  const confirmDialog = $('#confirmDialog');
+  const confirmMessage = $('#confirmMessage');
+  const confirmYes = $('#confirmYes');
+  const confirmNo = $('#confirmNo');
+  const confettiCanvas = $('#confetti-canvas');
+  const ctx = confettiCanvas.getContext('2d');
+
+  // ===== 撒花系统 =====
+  let confettiParticles = [];
+  let confettiRunning = false;
+  let confettiRAF = null;
+
+  function resizeCanvas() {
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function spawnConfetti() {
+    const colors = ['#D4A843', '#F0D68A', '#C41E3A', '#FF6B6B', '#FFD700',
+                    '#FFA500', '#FF4500', '#FFE08A', '#E8A0BF', '#F5F5DC'];
+    const count = 200;
+    confettiParticles = [];
+
+    for (let i = 0; i < count; i++) {
+      confettiParticles.push({
+        x: Math.random() * confettiCanvas.width,
+        y: Math.random() * -confettiCanvas.height,
+        w: Math.random() * 10 + 6,
+        h: Math.random() * 6 + 4,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        vx: (Math.random() - 0.5) * 4,
+        vy: Math.random() * 3 + 2,
+        rotation: Math.random() * 360,
+        rotationSpeed: (Math.random() - 0.5) * 8,
+        opacity: 1,
+        delay: Math.random() * 600
+      });
+    }
+
+    if (!confettiRunning) {
+      confettiRunning = true;
+      let startTime = performance.now();
+
+      function animate(now) {
+        ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        let allDone = true;
+
+        for (const p of confettiParticles) {
+          if (now - startTime < p.delay) {
+            allDone = false;
+            continue;
+          }
+
+          p.y += p.vy;
+          p.x += p.vx;
+          p.vy += 0.04; // 重力
+          p.rotation += p.rotationSpeed;
+          p.opacity -= 0.003;
+
+          if (p.opacity <= 0 || p.y > confettiCanvas.height + 50) continue;
+
+          allDone = false;
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.opacity);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rotation * Math.PI / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+
+        if (allDone) {
+          confettiRunning = false;
+          ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+          confettiParticles = [];
+          return;
+        }
+
+        confettiRAF = requestAnimationFrame(animate);
+      }
+
+      if (confettiRAF) cancelAnimationFrame(confettiRAF);
+      confettiRAF = requestAnimationFrame(animate);
+    }
+
+    // 3 秒后自动停止
+    setTimeout(() => {
+      if (confettiParticles.length > 0) {
+        confettiParticles.forEach(p => { p.opacity = Math.min(p.opacity, 0.1); });
+      }
+    }, 4000);
+  }
+
+  // ===== 配置面板 =====
+  function loadConfig() {
+    try {
+      const raw = localStorage.getItem(CONFIG_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) { /* ignore */ }
+    return { ...DEFAULT_CONFIG };
+  }
+
+  function saveConfig(cfg) {
+    localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
+  }
+
+  function applyConfig(cfg) {
+    $('#companyName').textContent = cfg.company;
+    $('#eventTitle').textContent = cfg.title;
+    $('#eventSubtitle').textContent = cfg.subtitle;
+    document.title = cfg.company + ' - ' + cfg.title;
+  }
+
+  function openConfig() {
+    const cfg = loadConfig();
+    cfgCompany.value = cfg.company;
+    cfgTitle.value = cfg.title;
+    cfgSubtitle.value = cfg.subtitle;
+    configPanel.classList.add('show');
+    overlay.classList.add('show');
+  }
+
+  function closeConfig() {
+    configPanel.classList.remove('show');
+    overlay.classList.remove('show');
+  }
+
+  configToggle.addEventListener('click', openConfig);
+  cfgCancel.addEventListener('click', closeConfig);
+  overlay.addEventListener('click', closeConfig);
+
+  cfgSave.addEventListener('click', () => {
+    const cfg = {
+      company: cfgCompany.value.trim() || DEFAULT_CONFIG.company,
+      title: cfgTitle.value.trim() || DEFAULT_CONFIG.title,
+      subtitle: cfgSubtitle.value.trim() || DEFAULT_CONFIG.subtitle
+    };
+    saveConfig(cfg);
+    applyConfig(cfg);
+    closeConfig();
+  });
+
+  // 初始化配置
+  applyConfig(loadConfig());
+
+  // ===== 确认对话框 =====
+  function showConfirm(message, onYes) {
+    confirmMessage.textContent = message;
+    confirmCallback = onYes;
+    confirmDialog.classList.add('show');
+    overlay.classList.add('show');
+    confirmYes.focus();
+  }
+
+  function hideConfirm() {
+    confirmDialog.classList.remove('show');
+    overlay.classList.remove('show');
+    confirmCallback = null;
+  }
+
+  confirmYes.addEventListener('click', () => {
+    if (confirmCallback) confirmCallback();
+    hideConfirm();
+  });
+
+  confirmNo.addEventListener('click', hideConfirm);
+
+  // ===== 名单解析 =====
+  function parseNameList(text) {
+    // 支持换行、逗号、顿号、中文逗号、空格、分号、制表符等分隔
+    const names = text
+      .split(/[\n\r,，、;；\s\t]+/)
+      .map(s => s.trim())
+      .filter(s => s.length > 0 && s.length <= 20);
+    // 去重（保留首次出现）
+    const seen = new Set();
+    return names.filter(n => {
+      if (seen.has(n)) return false;
+      seen.add(n);
+      return true;
+    });
+  }
+
+  function importPeople(text) {
+    const names = parseNameList(text);
+    if (names.length === 0) return false;
+    allPeople = names;
+    winners = [];
+    lastWinner = null;
+    currentRound = 0;
+    nameDisplay.textContent = '准备抽奖';
+    nameDisplay.classList.remove('winner');
+    btnStartStop.textContent = '开 始 抽 奖';
+    btnStartStop.classList.remove('running');
+    isRunning = false;
+    if (scrollTimer) { clearInterval(scrollTimer); scrollTimer = null; }
+    emptyHint.classList.remove('show');
+    updateStats();
+    renderWinnerList();
+    btnRedraw.disabled = true;
+    return true;
+  }
+
+  // ===== 名单操作 =====
+  btnImport.addEventListener('click', () => {
+    const text = pasteArea.value.trim();
+    if (!text) return;
+    if (importPeople(text)) {
+      pasteArea.value = '';
+    }
+  });
+
+  btnLoadDemo.addEventListener('click', () => {
+    importPeople(DEMO_NAMES.join('\n'));
+    pasteArea.value = '';
+  });
+
+  // ===== 统计更新 =====
+  function updateStats() {
+    totalCount.textContent = allPeople.length + winners.length;
+    remainCount.textContent = allPeople.length;
+    roundCount.textContent = currentRound;
+  }
+
+  // ===== 中奖名单渲染 =====
+  function renderWinnerList() {
+    // 清空现有列表
+    while (winnerList.firstChild) {
+      winnerList.removeChild(winnerList.firstChild);
+    }
+
+    if (winners.length === 0) {
+      const li = document.createElement('li');
+      li.className = 'no-winner';
+      li.textContent = '暂无中奖记录';
+      winnerList.appendChild(li);
+      return;
+    }
+
+    // 倒序展示（最新一轮在最上）
+    for (let i = winners.length - 1; i >= 0; i--) {
+      const w = winners[i];
+      const li = document.createElement('li');
+      li.className = 'winner-item';
+
+      const roundSpan = document.createElement('span');
+      roundSpan.className = 'round';
+      roundSpan.textContent = '第' + w.round + '轮';
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'name';
+      nameSpan.textContent = w.name;
+
+      const timeSpan = document.createElement('span');
+      timeSpan.className = 'time';
+      timeSpan.textContent = w.time;
+
+      li.appendChild(roundSpan);
+      li.appendChild(nameSpan);
+      li.appendChild(timeSpan);
+      winnerList.appendChild(li);
+    }
+  }
+
+  // ===== 抽奖逻辑 =====
+  function getRemainingPool() {
+    return allPeople;
+  }
+
+  function startLottery() {
+    if (allPeople.length === 0) {
+      emptyHint.classList.add('show');
+      return;
+    }
+
+    isRunning = true;
+    lastWinner = null;
+    btnStartStop.textContent = '停 止 抽 奖';
+    btnStartStop.classList.add('running');
+    btnRedraw.disabled = true;
+    nameDisplay.classList.remove('winner');
+    emptyHint.classList.remove('show');
+
+    const pool = getRemainingPool();
+    let index = 0;
+
+    scrollTimer = setInterval(() => {
+      index = (index + 1) % pool.length;
+      nameDisplay.textContent = pool[index];
+    }, 50); // 高速滚动，50ms 切换一次
+  }
+
+  function stopLottery() {
+    if (!isRunning) return;
+
+    clearInterval(scrollTimer);
+    scrollTimer = null;
+    isRunning = false;
+
+    btnStartStop.textContent = '开 始 抽 奖';
+    btnStartStop.classList.remove('running');
+
+    const pool = getRemainingPool();
+    if (pool.length === 0) return;
+
+    // 随机选出中奖者
+    const winnerIdx = Math.floor(Math.random() * pool.length);
+    const winnerName = pool[winnerIdx];
+
+    // 从奖池中移除
+    allPeople.splice(winnerIdx, 1);
+
+    // 记录中奖
+    currentRound++;
+    const now = new Date();
+    const timeStr = now.getHours().toString().padStart(2, '0') + ':' +
+                    now.getMinutes().toString().padStart(2, '0') + ':' +
+                    now.getSeconds().toString().padStart(2, '0');
+    const winnerRecord = { name: winnerName, round: currentRound, time: timeStr };
+    winners.push(winnerRecord);
+    lastWinner = winnerRecord;
+
+    // 显示中奖者
+    nameDisplay.textContent = winnerName;
+    nameDisplay.classList.add('winner');
+
+    // 撒花
+    spawnConfetti();
+
+    // 更新 UI
+    updateStats();
+    renderWinnerList();
+    btnRedraw.disabled = false;
+
+    // 如果奖池空了
+    if (allPeople.length === 0) {
+      emptyHint.classList.add('show');
+    }
+  }
+
+  function toggleLottery() {
+    if (isRunning) {
+      stopLottery();
+    } else {
+      startLottery();
+    }
+  }
+
+  function redraw() {
+    if (isRunning) return;
+    if (!lastWinner) return;
+
+    // 将上轮中奖者放回奖池
+    allPeople.push(lastWinner.name);
+    // 从中奖名单移除
+    winners.pop();
+    currentRound--;
+    lastWinner = null;
+
+    // 更新 UI
+    nameDisplay.textContent = '准备抽奖';
+    nameDisplay.classList.remove('winner');
+    updateStats();
+    renderWinnerList();
+    btnRedraw.disabled = true;
+    emptyHint.classList.remove('show');
+  }
+
+  function resetAll() {
+    showConfirm('⚠️ 确定要全部重置吗？\n所有中奖记录将清空，名单恢复为初始状态。', () => {
+      if (isRunning) {
+        clearInterval(scrollTimer);
+        scrollTimer = null;
+        isRunning = false;
+      }
+      allPeople = [...DEMO_NAMES];
+      winners = [];
+      lastWinner = null;
+      currentRound = 0;
+      nameDisplay.textContent = '准备抽奖';
+      nameDisplay.classList.remove('winner');
+      btnStartStop.textContent = '开 始 抽 奖';
+      btnStartStop.classList.remove('running');
+      btnRedraw.disabled = true;
+      emptyHint.classList.remove('show');
+      updateStats();
+      renderWinnerList();
+    });
+  }
+
+  // ===== 事件绑定 =====
+  btnStartStop.addEventListener('click', toggleLottery);
+  btnRedraw.addEventListener('click', redraw);
+  btnReset.addEventListener('click', resetAll);
+
+  // 键盘快捷键
+  document.addEventListener('keydown', (e) => {
+    // 在输入框内不触发
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    // 配置面板打开时不触发
+    if (configPanel.classList.contains('show') || confirmDialog.classList.contains('show')) return;
+
+    if (e.code === 'Space' || e.code === 'Enter') {
+      e.preventDefault();
+      toggleLottery();
+    }
+  });
+
+  // ===== 粘贴监听：在 textarea 中粘贴时自动导入 =====
+  pasteArea.addEventListener('paste', (e) => {
+    // 让默认粘贴行为先执行
+    setTimeout(() => {
+      const text = pasteArea.value.trim();
+      if (text.split(/[\n\r,，、;；\s\t]+/).filter(s => s.trim().length > 0).length >= 2) {
+        // 有多个名字时，提示可导入
+        // 不自动导入，让用户点击按钮
+      }
+    }, 100);
+  });
+
+  // ===== 初始化 =====
+  updateStats();
+  renderWinnerList();
+  btnRedraw.disabled = true;
+
+  console.log('🎉 年会抽奖程序已就绪');
+  console.log('  - 按空格键或回车键开始/停止抽奖');
+  console.log('  - 点击右上角 ⚙ 可配置公司名称和标题');
+  console.log('  - 在右侧面板可导入参与人员名单');
+})();
+</script>
+</body>
+</html>
